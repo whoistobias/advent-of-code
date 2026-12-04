@@ -1,4 +1,4 @@
-use std::ops::Sub;
+use std::ops::{Add, Sub};
 
 #[derive(PartialEq, Eq, Hash, PartialOrd, Debug, Clone, Copy)]
 pub struct Vector2i {
@@ -34,6 +34,17 @@ impl Sub for Vector2i {
         Vector2i {
             x: self.x - rhs.x,
             y: self.y - rhs.y,
+        }
+    }
+}
+
+impl Add for Vector2i {
+    type Output = Vector2i;
+
+    fn add(self, rhs: Self) -> Self::Output {
+        Vector2i {
+            x: self.x + rhs.x,
+            y: self.y + rhs.y,
         }
     }
 }
