@@ -6,44 +6,31 @@ fn main() {
     let start = Instant::now();
 
     let input = parse_input(input);
-    let result = pt1(input.clone());
-
+    let result = pt1(&input);
     println!("Result part 1 {result} found in {:?}", start.elapsed());
 
     let start = Instant::now();
-    let result = pt2(input);
+    let result = pt2(&input);
     println!("Result part 2 {result} found in {:?}", start.elapsed());
 }
 
-fn pt1(grid: Grid<bool>) -> u64 {
+fn pt1(grid: &Grid<bool>) -> u64 {
     let mut squares = 0;
-    for (x, y, top_left) in grid.iter() {
-        if !top_left {
-            continue;
-        }
-
-        for (top_right_x, _, top_right) in grid.iter_row(y).skip(x + 1) {
-            if !*top_right {
-                continue;
-            }
-
-            for (_, bottom_left_y, bottom_left) in grid.iter_col(x).skip(y + 1) {
-                if !*bottom_left {
-                    continue;
-                }
-
-                if *grid
-                    .get((top_right_x as i64, bottom_left_y as i64))
-                    .unwrap()
-                {
-                    let width = top_right_x - x + 1;
-                    let height = bottom_left_y - y + 1;
-                    if width == height {
-                        // println!("Found a size {width} square at {x},{y}.");
-                        squares += 1;
-                    } else {
-                        // println!("Found a {width}x{height} rectangle at {x},{y}.");
-                    }
+    for (tl, _) in grid.iter().filter(|&(_, &v)| v) {
+        for (tr, _) in grid
+            .iter_row(tl.y)
+            .skip((tl.x + 1) as usize)
+            .filter(|&(_, &v)| v)
+        {
+            for (bl, _) in grid
+                .iter_col(tl.x)
+                .skip((tl.y + 1) as usize)
+                .filter(|&(_, &v)| v)
+            {
+                let br = Vector2i::new(tr.x, bl.y);
+                let size = br - tl;
+                if grid.get(br) == Some(&true) && size.x == size.y {
+                    squares += 1;
                 }
             }
         }
@@ -52,46 +39,20 @@ fn pt1(grid: Grid<bool>) -> u64 {
     squares
 }
 
-fn pt2(grid: Grid<bool>) -> u64 {
+fn pt2(grid: &Grid<bool>) -> u64 {
     let mut squares = 0;
-    for (i, (x, y, top_left)) in grid.iter().enumerate() {
-        if !top_left {
-            continue;
-        }
-
-        for (top_right_x, top_right_y, top_right) in grid.iter().skip(i + 1) {
-            if !*top_right {
-                continue;
-            }
-
-            let tl = Vector2i::new(x as i64, y as i64);
-            let tr = Vector2i::new(top_right_x as i64, top_right_y as i64);
+    for (i, (tl, _)) in grid.iter().enumerate().filter(|&(_, (_, &v))| v) {
+        let is_valid_corner =
+            |v: Vector2i| grid.get_index(v).is_some_and(|w| w > i) && grid.get(v) == Some(&true);
+        for (tr, _) in grid.iter().skip(i + 1).filter(|&(_, &v)| v) {
             let top_edge = tr - tl;
             let left_edge = Vector2i::new(-top_edge.y, top_edge.x);
             let bl = tl + left_edge;
-
-            if let Some(bottom_left_i) = grid.get_index((bl.x, bl.y)) {
-                if bottom_left_i < i {
-                    continue;
-                }
-                if grid.get((bl.x, bl.y)) != Some(&true) {
-                    continue;
-                }
-
-                let br = bl + top_edge;
-                if let Some(bottom_right_i) = grid.get_index((br.x, br.y)) {
-                    if bottom_right_i < i {
-                        continue;
-                    }
-                    if grid.get((br.x, br.y)) != Some(&true) {
-                        continue;
-                    }
-                    squares += 1;
-                }
+            if is_valid_corner(bl) && is_valid_corner(bl + top_edge) {
+                squares += 1;
             }
         }
     }
-
     squares
 }
 
@@ -108,7 +69,7 @@ fn parse_input(input: &str) -> Grid<bool> {
                 .collect()
         })
         .collect();
-    let width = items.get(0).unwrap().iter().len();
+    let width = items[0].len();
 
     Grid::new(items.into_iter().flatten().collect(), width)
 }

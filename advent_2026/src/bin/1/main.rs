@@ -1,5 +1,5 @@
 use itertools::Itertools;
-use std::{cmp::Reverse, time::Instant};
+use std::time::Instant;
 
 fn main() {
     let input = include_str!("input.txt");
@@ -12,7 +12,7 @@ fn main() {
         .k_largest_by_key(3, |&(_, count)| *count)
         .map(|(id, _)| id)
         .product();
-    
+
     let result_pt2: i64 = counts
         .iter()
         .k_smallest_by_key(3, |&(_, count)| *count)
